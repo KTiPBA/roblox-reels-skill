@@ -78,11 +78,11 @@ export const giantCloud = () => {
     const w = 22 + r() * 26, h = 8 + edge * 26 + r() * 10, dd = 22 + r() * 26;
     const y = h / 2 + r() * 4 * edge;
     const col = y + h / 2 > 18 ? (r() > 0.5 ? "#f3f6f9" : "#e4e9ef") : (r() > 0.5 ? "#8f99a6" : "#9aa4b1");
-    const m = box(g, w, h, dd, col, Math.cos(a) * d, y, Math.sin(a) * d, 0.35);
+    const m = box(g, w, h, dd, toon(col, 0.3), Math.cos(a) * d, y, Math.sin(a) * d, 0.35);
     m.rotation.y = r() * 0.6; m.receiveShadow = false;
   }
   // a flat lid underneath so the "sky" seen from the ground is one even ceiling
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 2, 48), toon("#949eab"));
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 2, 48), new THREE.MeshBasicMaterial({ color: "#aeb6c1" })); // unlit: an even overcast ceiling
   lid.position.y = 1; lid.castShadow = true; g.add(lid);
   return g;
 };

@@ -1,52 +1,44 @@
-// Shared building blocks: toon materials, ink hulls (inverted-hull outlines, the cheap stand-in for the
-// cartoon-3d-short InkPass), canvas textures for signs/faces, sprite stickers.
+// Shared building blocks: plastic materials, rounded parts, canvas textures for signs/faces, sprite stickers.
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export const INK = "#0b0a0c";
-const grad = (() => {
-  // 3-step toon ramp: shade / mid / lit (two-tone look of the cartoon-3d-short style)
-  const d = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255]);
-  const t = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter;
-  t.needsUpdate = true;
-  return t;
-})();
 
+// Plastic look: smooth physically based material, a little gloss, no outlines. `toon` keeps its name so the
+// rest of the code is unchanged; it now returns the plastic material.
 const matCache = new Map<string, THREE.Material>();
 export const toon = (color: string, emissive = 0) => {
   const k = color + "|" + emissive;
   if (!matCache.has(k)) {
-    const m = new THREE.MeshToonMaterial({ color, gradientMap: grad });
+    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.0 });
     if (emissive) { m.emissive = new THREE.Color(color); m.emissiveIntensity = emissive; }
     matCache.set(k, m);
   }
   return matCache.get(k)!;
 };
-const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+/** textured plastic (faces, prints, ground) */
+export const plastic = (map: THREE.Texture, roughness = 0.62) => new THREE.MeshStandardMaterial({ map, roughness, metalness: 0 });
 
-/** inverted hull with a constant world thickness t on every side of a w*h*d box-like mesh */
-export const ink = (m: THREE.Mesh, w: number, h: number, d: number, t = 0.045) => {
-  const o = new THREE.Mesh(m.geometry, inkMat);
-  o.scale.set(1 + (2 * t) / w, 1 + (2 * t) / h, 1 + (2 * t) / d);
-  o.castShadow = false; o.receiveShadow = false;
-  m.add(o);
-  return m;
-};
+/** outlines are off in the plastic look; kept as a no-op so existing calls still work */
+export const ink = (m: THREE.Mesh, _w?: number, _h?: number, _d?: number, _t?: number) => m;
 
-const boxGeo = new Map<string, THREE.BoxGeometry>();
+// small parts get rounded edges (moulded-plastic feel); big ones stay plain boxes to keep the render light
+const boxGeo = new Map<string, THREE.BufferGeometry>();
 export const geo = (w: number, h: number, d: number) => {
   const k = `${w}|${h}|${d}`;
-  if (!boxGeo.has(k)) boxGeo.set(k, new THREE.BoxGeometry(w, h, d));
+  if (!boxGeo.has(k)) {
+    const m = Math.min(w, h, d), big = Math.max(w, h, d) > 8;
+    boxGeo.set(k, big || m < 0.12 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 3, Math.min(0.12, m * 0.12)));
+  }
   return boxGeo.get(k)!;
 };
 
 export const box = (parent: THREE.Object3D, w: number, h: number, d: number, color: string | THREE.Material | THREE.Material[],
-  x = 0, y = 0, z = 0, t: number | false = 0.045) => {
+  x = 0, y = 0, z = 0, _t: number | false = 0.045) => {
   const mat = typeof color === "string" ? toon(color) : color;
   const m = new THREE.Mesh(geo(w, h, d), mat as THREE.Material);
   m.position.set(x, y, z);
   m.castShadow = true; m.receiveShadow = true;
-  if (t !== false) ink(m, w, h, d, t);
   parent.add(m);
   return m;
 };
