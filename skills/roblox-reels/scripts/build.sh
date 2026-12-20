@@ -5,6 +5,7 @@
 # Needs: node 20+, ffmpeg, python 3.10+ with kokoro, faster-whisper, soundfile, numpy, scipy, pillow.
 # Thai needs pythainlp instead of kokoro, and a Gemini API key: a network secret for generativelanguage.googleapis.com
 # (header x-goog-api-key) in a Claude Code cloud session, otherwise GEMINI_API_KEY in your shell. Never commit the key.
+# BROWSER: a local Chrome/Chromium headless shell, for machines that cannot download Remotion's own.
 # Thai options: GEMINI_TTS_MODEL, GEMINI_STYLE (how to read it), WHISPER_MODEL (default small), FONT, MAXW (default 0.62).
 set -euo pipefail
 SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,7 +30,7 @@ echo "3/7 sound";   for n in numbers-bgm in-this-town-huss huss-huss-huss; do ff
 ffmpeg -y -v error -i audio/mix_raw.wav -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 audio/mix.wav
 echo "4/7 frames (software GL is slow: keep concurrency <= 16)"
 rm -rf out/frames
-npx remotion render src/index.ts "$COMP" out/frames --sequence --image-format=jpeg --jpeg-quality=95 --scale "$SCALE" --gl=swangle --concurrency "$CONC" --timeout 240000
+npx remotion render src/index.ts "$COMP" out/frames --sequence --image-format=jpeg --jpeg-quality=95 --scale "$SCALE" --gl=swangle --concurrency "$CONC" --timeout 240000 ${BROWSER:+--browser-executable "$BROWSER"}
 echo "5/7 encode"
 ffmpeg -y -v error -framerate 30 -i out/frames/element-%04d.jpeg -i audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart out/final/clean.mp4
 echo "6/7 captions"
